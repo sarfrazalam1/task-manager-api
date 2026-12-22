@@ -3,6 +3,11 @@ import { ApiError } from "../utility/ApiError.js";
 import { ApiResponse } from "../utility/ApiResponse.js";
 import { asyncHandler } from "../utility/asyncHandler.js";
 
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const ALLOWED_STATUS = ["todo", "in-progress", "done"];
+const ALLOWED_PRIORITY = ["low", "medium", "high"];
+const ALLOWED_SORT = ["createdAt", "dueDate", "title", "status"];
+
 export const createTask = asyncHandler(async (req, res) => {
   const { title, description, status, priority, dueDate } = req.body;
 
@@ -24,17 +29,69 @@ export const createTask = asyncHandler(async (req, res) => {
 });
 
 export const getAllTasks = asyncHandler(async (req, res) => {
+  //-----------pagination-----------------
   let page = parseInt(req.query.page) || 1;
-  let limit = parseInt(req.query.limit || 10);
-
+  let limit = parseInt(req.query.limit) || 10;
   page = Math.max(page, 1);
   limit = Math.min(Math.max(limit, 1), 100);
-
   const skip = (page - 1) * limit;
 
+  //---------------filtering--------
+  const { status, priority, search } = req.query;
+  const filter = {};
+
+  if (status) {
+    if (!ALLOWED_STATUS.includes(status)) {
+      throw new ApiError(
+        400,
+        `Invalid status. Allowed values: ${ALLOWED_STATUS.join(", ")}`,
+      );
+    }
+    filter.status = status;
+  }
+
+  if (priority) {
+    if (!ALLOWED_PRIORITY.includes(priority)) {
+      throw new ApiError(
+        400,
+        `Invalid priority. Allowed values: ${ALLOWED_PRIORITY.join(", ")}`,
+      );
+    }
+    filter.priority = priority;
+  }
+
+  if (search && search.trim()) {
+    filter.title = {
+      $regex: escapeRegex(search.trim()),
+      $options: "i",
+    };
+  }
+
+  // --------------Sorting-----------------
+  let sortField = "createdAt";
+  let sortOrder = -1;
+
+  if (req.query.sort) {
+    const sortParam = req.query.sort;
+
+    const isDescending = sortParam.startsWith("-");
+    const field = isDescending ? sortParam.slice(1) : sortParam;
+
+    if (!ALLOWED_SORT.includes(field)) {
+      throw new ApiError(
+        400,
+        `Invalid sort field. Allowed values: ${ALLOWED_SORT.join(", ")}`,
+      );
+    }
+    sortField = field;
+    sortOrder = isDescending ? -1 : 1;
+  }
+
+  const sortOption = { [sortField]: sortOrder, _id: sortOrder };
+
   const [tasks, total] = await Promise.all([
-    Task.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
-    Task.countDocuments(),
+    Task.find(filter).sort(sortOption).skip(skip).limit(limit),
+    Task.countDocuments(filter),
   ]);
 
   const totalPages = Math.ceil(total / limit);
