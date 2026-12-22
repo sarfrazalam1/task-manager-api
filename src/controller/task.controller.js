@@ -18,14 +18,44 @@ export const createTask = asyncHandler(async (req, res) => {
     dueDate,
   });
 
-  res.status(201).json(new ApiResponse(201, task, "Task created successfully"));
+  return res
+    .status(201)
+    .json(new ApiResponse(201, task, "Task created successfully"));
 });
 
 export const getAllTasks = asyncHandler(async (req, res) => {
-  const task = await Task.find().sort({ ceratedAt: -1 });
-  return res
-    .status(200)
-    .json(new ApiResponse(200, task, "Tasks fetched successfully"));
+  let page = parseInt(req.query.page) || 1;
+  let limit = parseInt(req.query.limit || 10);
+
+  page = Math.max(page, 1);
+  limit = Math.min(Math.max(limit, 1), 100);
+
+  const skip = (page - 1) * limit;
+
+  const [tasks, total] = await Promise.all([
+    Task.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Task.countDocuments(),
+  ]);
+
+  const totalPages = Math.ceil(total / limit);
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        tasks,
+        pagination: {
+          total,
+          page,
+          limit,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPrevPage: page > 1,
+        },
+      },
+      "Tasks fetched successfully",
+    ),
+  );
 });
 
 export const getTaskById = asyncHandler(async (req, res) => {
