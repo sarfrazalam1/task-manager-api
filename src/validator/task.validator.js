@@ -35,6 +35,7 @@ export const getTasksQuerySchema = z.object({
   priority: z.enum(["low", "medium", "high"]).optional(),
 
   search: z.string().trim().optional(),
+  due: z.enum(["overdue", "soon"]).optional(),
 
   sort: z.enum(SORT_OPTIONS).default("-createdAt"),
 });

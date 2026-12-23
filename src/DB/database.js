@@ -1,19 +1,10 @@
 import mongoose from "mongoose";
+import { env } from "../config/env.js";
+import { logger } from "../config/logger.js";
 
 const connectDB = async () => {
-  if (!process.env.DB_URL) {
-    console.log("DB_URL is not defined in environment variables");
-    process.exit(1);
-  }
-  try {
-    const connectionInstance = await mongoose.connect(process.env.DB_URL);
-    console.log(
-      `\n MongoDB connected !! DB HOST: ${connectionInstance.connection.host}`,
-    );
-  } catch (error) {
-    console.log("MONGODB connection FAILED ", error.message);
-    process.exit(1);
-  }
+  const connection = await mongoose.connect(env.DB_URL);
+  logger.info({ host: connection.connection.host }, "MongoDB connected");
 };
 
 export default connectDB;

@@ -3,13 +3,14 @@ import { ApiError } from "../utility/ApiError.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const NOT_DELETED = { isDeleted: { $ne: true } };
+const DUE_SOON_DAYS = 7;
 
 export const createTaskService = async (data) => {
   return Task.create(data);
 };
 
 export const getTasksService = async (
-  { page, limit, status, priority, search, sort },
+  { page, limit, status, priority, search, due, sort },
   { deleted = false } = {},
 ) => {
   const skip = (page - 1) * limit;
@@ -19,6 +20,21 @@ export const getTasksService = async (
   if (priority) filter.priority = priority;
   if (search) {
     filter.title = { $regex: escapeRegex(search), $options: "i" };
+  }
+
+  if (due) {
+    const now = new Date();
+
+    if (due === "overdue") {
+      filter.dueDate = { $lt: now };
+    } else {
+      const limitDate = new Date(
+        now.getTime() + DUE_SOON_DAYS * 24 * 60 * 60 * 1000,
+      );
+      filter.dueDate = { $gte: now, $lte: limitDate };
+    }
+
+    if (!status) filter.status = { $ne: "done" };
   }
 
   const isDescending = sort.startsWith("-");

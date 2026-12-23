@@ -1,16 +1,15 @@
-import "dotenv/config";
+import { env } from "./src/config/env.js";
+import { logger } from "./src/config/logger.js";
 import connectDB from "./src/DB/database.js";
 import { app } from "./src/app.js";
 
-const port = process.env.PORT || 5000;
-
 connectDB()
   .then(() => {
-    app.listen(port, () => {
-      console.log(`server running on http://localhost:${port}`);
+    app.listen(env.PORT, () => {
+      logger.info(`server running on http://localhost:${env.PORT}`);
     });
   })
   .catch((error) => {
-    console.error("Failed to start server:", error.message);
+    logger.fatal("Failed to start server:", error.message);
     process.exit(1);
   });

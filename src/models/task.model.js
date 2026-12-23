@@ -45,4 +45,10 @@ const taskSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+taskSchema.index({ createdAt: -1, _id: -1 });
+taskSchema.index({ status: 1, createdAt: -1 });
+taskSchema.index({ priority: 1, createdAt: -1 });
+taskSchema.index({ dueDate: 1 });
+taskSchema.index({ isDeleted: 1, deletedAt: -1 });
+
 export const Task = mongoose.model("Task", taskSchema);
