@@ -20,3 +20,9 @@ export const loginUser = asyncHandler(async (req, res) => {
     .status(200)
     .json(new ApiResponse(200, result, "Logged in successfully"));
 });
+
+export const getMe = asyncHandler(async (req, res) => {
+  return res
+    .status(200)
+    .json(new ApiResponse(200, req.user, "Current user fetched"));
+});

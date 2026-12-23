@@ -41,14 +41,19 @@ const taskSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Owner is required"],
+    },
   },
   { timestamps: true },
 );
 
-taskSchema.index({ createdAt: -1, _id: -1 });
-taskSchema.index({ status: 1, createdAt: -1 });
-taskSchema.index({ priority: 1, createdAt: -1 });
-taskSchema.index({ dueDate: 1 });
-taskSchema.index({ isDeleted: 1, deletedAt: -1 });
+taskSchema.index({ owner: 1, createdAt: -1, _id: -1 });
+taskSchema.index({ owner: 1, status: 1, createdAt: -1 });
+taskSchema.index({ owner: 1, priority: 1, createdAt: -1 });
+taskSchema.index({ owner: 1, dueDate: 1 });
+taskSchema.index({ owner: 1, isDeleted: 1, deletedAt: -1 });
 
 export const Task = mongoose.model("Task", taskSchema);

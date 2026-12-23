@@ -11,7 +11,7 @@ import { ApiResponse } from "../utility/ApiResponse.js";
 import { asyncHandler } from "../utility/asyncHandler.js";
 
 export const createTask = asyncHandler(async (req, res) => {
-  const task = await createTaskService(req.validated.body);
+  const task = await createTaskService(req.user._id, req.validated.body);
 
   return res
     .status(201)
@@ -19,7 +19,7 @@ export const createTask = asyncHandler(async (req, res) => {
 });
 
 export const getAllTasks = asyncHandler(async (req, res) => {
-  const result = await getTasksService(req.validated.query);
+  const result = await getTasksService(req.user._id, req.validated.query);
 
   return res
     .status(200)
@@ -27,7 +27,7 @@ export const getAllTasks = asyncHandler(async (req, res) => {
 });
 
 export const getTaskById = asyncHandler(async (req, res) => {
-  const task = await getTaskByIdService(req.params.id);
+  const task = await getTaskByIdService(req.user._id, req.params.id);
 
   return res
     .status(200)
@@ -35,7 +35,11 @@ export const getTaskById = asyncHandler(async (req, res) => {
 });
 
 export const updateTask = asyncHandler(async (req, res) => {
-  const task = await updateTaskService(req.params.id, req.validated.body);
+  const task = await updateTaskService(
+    req.user._id,
+    req.params.id,
+    req.validated.body,
+  );
 
   return res
     .status(200)
@@ -43,7 +47,7 @@ export const updateTask = asyncHandler(async (req, res) => {
 });
 
 export const deleteTask = asyncHandler(async (req, res) => {
-  await deleteTaskService(req.params.id);
+  await deleteTaskService(req.user._id, req.params.id);
 
   return res
     .status(200)
@@ -51,7 +55,9 @@ export const deleteTask = asyncHandler(async (req, res) => {
 });
 
 export const getTrash = asyncHandler(async (req, res) => {
-  const result = await getTasksService(req.validated.query, { deleted: true });
+  const result = await getTasksService(req.user._id, req.validated.query, {
+    deleted: true,
+  });
 
   return res
     .status(200)
@@ -59,7 +65,7 @@ export const getTrash = asyncHandler(async (req, res) => {
 });
 
 export const restoreTask = asyncHandler(async (req, res) => {
-  const task = await restoreTaskService(req.params.id);
+  const task = await restoreTaskService(req.user._id, req.params.id);
 
   return res
     .status(200)
@@ -67,7 +73,7 @@ export const restoreTask = asyncHandler(async (req, res) => {
 });
 
 export const getTaskStats = asyncHandler(async (req, res) => {
-  const stats = await getTaskStatsService();
+  const stats = await getTaskStatsService(req.user._id);
 
   return res
     .status(200)

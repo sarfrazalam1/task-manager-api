@@ -5,17 +5,21 @@ const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const NOT_DELETED = { isDeleted: { $ne: true } };
 const DUE_SOON_DAYS = 7;
 
-export const createTaskService = async (data) => {
-  return Task.create(data);
+export const createTaskService = async (userId, data) => {
+  return Task.create({ ...data, owner: userId });
 };
 
 export const getTasksService = async (
+  userId,
   { page, limit, status, priority, search, due, sort },
   { deleted = false } = {},
 ) => {
   const skip = (page - 1) * limit;
 
-  const filter = deleted ? { isDeleted: true } : { ...NOT_DELETED };
+  const filter = deleted
+    ? { owner: userId, isDeleted: true }
+    : { owner: userId, ...NOT_DELETED };
+
   if (status) filter.status = status;
   if (priority) filter.priority = priority;
   if (search) {
@@ -62,15 +66,15 @@ export const getTasksService = async (
   };
 };
 
-export const getTaskByIdService = async (id) => {
-  const task = await Task.findOne({ _id: id, ...NOT_DELETED });
+export const getTaskByIdService = async (userId, id) => {
+  const task = await Task.findOne({ _id: id, owner: userId, ...NOT_DELETED });
   if (!task) throw new ApiError(404, "Task not found");
   return task;
 };
 
-export const updateTaskService = async (id, updates) => {
+export const updateTaskService = async (userId, id, updates) => {
   const task = await Task.findOneAndUpdate(
-    { _id: id, ...NOT_DELETED },
+    { _id: id, owner: userId, ...NOT_DELETED },
     { $set: updates },
     { new: true, runValidators: true },
   );
@@ -78,9 +82,9 @@ export const updateTaskService = async (id, updates) => {
   return task;
 };
 
-export const deleteTaskService = async (id) => {
+export const deleteTaskService = async (userId, id) => {
   const task = await Task.findOneAndUpdate(
-    { _id: id, ...NOT_DELETED },
+    { _id: id, owner: userId, ...NOT_DELETED },
     { $set: { isDeleted: true, deletedAt: new Date() } },
     { new: true },
   );
@@ -88,9 +92,9 @@ export const deleteTaskService = async (id) => {
   return task;
 };
 
-export const restoreTaskService = async (id) => {
+export const restoreTaskService = async (userId, id) => {
   const task = await Task.findOneAndUpdate(
-    { _id: id, isDeleted: true },
+    { _id: id, owner: userId, isDeleted: true },
     { $set: { isDeleted: false, deletedAt: null } },
     { new: true },
   );
@@ -98,9 +102,9 @@ export const restoreTaskService = async (id) => {
   return task;
 };
 
-export const getTaskStatsService = async () => {
+export const getTaskStatsService = async (userId) => {
   const [result] = await Task.aggregate([
-    { $match: { ...NOT_DELETED } },
+    { $match: { owner: userId, ...NOT_DELETED } },
 
     {
       $facet: {
