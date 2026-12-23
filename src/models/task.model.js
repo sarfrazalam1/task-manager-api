@@ -33,6 +33,14 @@ const taskSchema = new mongoose.Schema(
     dueDate: {
       type: Date,
     },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true },
 );

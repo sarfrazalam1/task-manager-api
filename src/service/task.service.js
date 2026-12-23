@@ -2,22 +2,19 @@ import { Task } from "../models/task.model.js";
 import { ApiError } from "../utility/ApiError.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const NOT_DELETED = { isDeleted: { $ne: true } };
 
 export const createTaskService = async (data) => {
   return Task.create(data);
 };
 
-export const getTasksService = async ({
-  page,
-  limit,
-  status,
-  priority,
-  search,
-  sort,
-}) => {
+export const getTasksService = async (
+  { page, limit, status, priority, search, sort },
+  { deleted = false } = {},
+) => {
   const skip = (page - 1) * limit;
 
-  const filter = {};
+  const filter = deleted ? { isDeleted: true } : { ...NOT_DELETED };
   if (status) filter.status = status;
   if (priority) filter.priority = priority;
   if (search) {
@@ -50,14 +47,14 @@ export const getTasksService = async ({
 };
 
 export const getTaskByIdService = async (id) => {
-  const task = await Task.findById(id);
+  const task = await Task.findOne({ _id: id, ...NOT_DELETED });
   if (!task) throw new ApiError(404, "Task not found");
   return task;
 };
 
 export const updateTaskService = async (id, updates) => {
-  const task = await Task.findByIdAndUpdate(
-    id,
+  const task = await Task.findOneAndUpdate(
+    { _id: id, ...NOT_DELETED },
     { $set: updates },
     { new: true, runValidators: true },
   );
@@ -66,7 +63,57 @@ export const updateTaskService = async (id, updates) => {
 };
 
 export const deleteTaskService = async (id) => {
-  const task = await Task.findByIdAndDelete(id);
+  const task = await Task.findOneAndUpdate(
+    { _id: id, ...NOT_DELETED },
+    { $set: { isDeleted: true, deletedAt: new Date() } },
+    { new: true },
+  );
   if (!task) throw new ApiError(404, "Task not found");
   return task;
+};
+
+export const restoreTaskService = async (id) => {
+  const task = await Task.findOneAndUpdate(
+    { _id: id, isDeleted: true },
+    { $set: { isDeleted: false, deletedAt: null } },
+    { new: true },
+  );
+  if (!task) throw new ApiError(404, "Deleted task not found");
+  return task;
+};
+
+export const getTaskStatsService = async () => {
+  const [result] = await Task.aggregate([
+    { $match: { ...NOT_DELETED } },
+
+    {
+      $facet: {
+        total: [{ $count: "count" }],
+        byStatus: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
+        byPriority: [{ $group: { _id: "$priority", count: { $sum: 1 } } }],
+        overdue: [
+          {
+            $match: {
+              dueDate: { $lt: new Date() },
+              status: { $ne: "done" },
+            },
+          },
+          { $count: "count" },
+        ],
+      },
+    },
+  ]);
+  const toObject = (rows, keys) => {
+    const obj = Object.fromEntries(keys.map((key) => [key, 0]));
+    rows.forEach((row) => {
+      obj[row._id] = row.count;
+    });
+    return obj;
+  };
+  return {
+    total: result.total[0]?.count ?? 0,
+    byStatus: toObject(result.byStatus, ["todo", "in-progress", "done"]),
+    byPriority: toObject(result.byPriority, ["low", "medium", "high"]),
+    overdue: result.overdue[0]?.count ?? 0,
+  };
 };

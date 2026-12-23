@@ -3,6 +3,8 @@ import {
   deleteTaskService,
   getTaskByIdService,
   getTasksService,
+  getTaskStatsService,
+  restoreTaskService,
   updateTaskService,
 } from "../service/task.service.js";
 import { ApiResponse } from "../utility/ApiResponse.js";
@@ -45,5 +47,29 @@ export const deleteTask = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, null, "Task deleted successfully"));
+    .json(new ApiResponse(200, null, "Task moved to trash"));
+});
+
+export const getTrash = asyncHandler(async (req, res) => {
+  const result = await getTasksService(req.validated.query, { deleted: true });
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, result, "Deleted tasks fetched successfully"));
+});
+
+export const restoreTask = asyncHandler(async (req, res) => {
+  const task = await restoreTaskService(req.params.id);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, task, "Task restored successfully"));
+});
+
+export const getTaskStats = asyncHandler(async (req, res) => {
+  const stats = await getTaskStatsService();
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, stats, "Task stats fetched successfully"));
 });
