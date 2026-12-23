@@ -1,4 +1,5 @@
 import { ApiError } from "../utility/ApiError.js";
+import { env } from "../config/env.js";
 
 const errorHandler = (err, req, res, next) => {
   let error = err;
@@ -24,7 +25,7 @@ const errorHandler = (err, req, res, next) => {
   }
 
   if (!error.isOperational) {
-    console.error("UNEXPECTED ERROR:", err);
+    req.log.error({ err }, "Unexpected error");
     error = new ApiError(500, "Internal server error");
   }
 
@@ -35,10 +36,11 @@ const errorHandler = (err, req, res, next) => {
     errors: error.errors,
   };
 
-  if (process.env.NODE_ENV === "development") {
+  if (env.NODE_ENV === "development") {
     response.stack = err.stack;
   }
 
   res.status(error.statusCode).json(response);
 };
+
 export { errorHandler };

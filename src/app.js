@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import pinoHttp from "pino-http";
 import { logger } from "./config/logger.js";
 import taskRoutes from "./router/task.routes.js";
+import authRoutes from "./router/auth.routes.js";
 import notFound from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 
@@ -44,6 +45,7 @@ app.get("/", (req, res) => {
   res.json({ message: "Task Manager API is running" });
 });
 
+app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/tasks", taskRoutes);
 
 app.use(notFound);
