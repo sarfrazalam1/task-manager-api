@@ -1,5 +1,6 @@
 import request from "supertest";
 import { app } from "../src/app.js";
+import { User } from "../src/models/user.model.js";
 
 let counter = 0;
 
@@ -31,3 +32,9 @@ export const createTask = (token, body = {}) =>
     .post("/api/v1/tasks")
     .set(authed(token))
     .send({ title: "Test task", ...body });
+
+export const registerAdmin = async () => {
+  const session = await registerAndLogin();
+  await User.updateOne({ _id: session.user._id }, { $set: { role: "admin" } });
+  return session;
+};

@@ -53,13 +53,16 @@ describe("POST /api/v1/auth/register", () => {
     );
   });
 
-  it("ignores unknown fields such as role", async () => {
+  it("ignores a client-supplied role", async () => {
     const res = await request(app)
       .post("/api/v1/auth/register")
       .send({ ...validUser, role: "admin" });
 
     expect(res.status).toBe(201);
-    expect(res.body.data.role).toBeUndefined();
+    expect(res.body.data.role).toBe("user"); // the client's "admin" was ignored
+
+    const stored = await User.findOne({ email: validUser.email });
+    expect(stored.role).toBe("user");
   });
 });
 

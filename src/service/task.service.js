@@ -12,13 +12,15 @@ export const createTaskService = async (userId, data) => {
 export const getTasksService = async (
   userId,
   { page, limit, status, priority, search, due, sort },
-  { deleted = false } = {},
+  { deleted = false, allUsers = false } = {},
 ) => {
   const skip = (page - 1) * limit;
 
+  const ownerFilter = allUsers ? {} : { owner: userId };
+
   const filter = deleted
-    ? { owner: userId, isDeleted: true }
-    : { owner: userId, ...NOT_DELETED };
+    ? { ...ownerFilter, isDeleted: true }
+    : { ...ownerFilter, ...NOT_DELETED };
 
   if (status) filter.status = status;
   if (priority) filter.priority = priority;
@@ -46,8 +48,12 @@ export const getTasksService = async (
   const sortOrder = isDescending ? -1 : 1;
   const sortOption = { [sortField]: sortOrder, _id: sortOrder };
 
+  let tasksQuery = Task.find(filter).sort(sortOption).skip(skip).limit(limit);
+
+  if (allUsers) tasksQuery = tasksQuery.populate("owner", "name email");
+
   const [tasks, total] = await Promise.all([
-    Task.find(filter).sort(sortOption).skip(skip).limit(limit),
+    tasksQuery,
     Task.countDocuments(filter),
   ]);
 

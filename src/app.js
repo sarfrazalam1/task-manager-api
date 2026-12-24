@@ -12,6 +12,7 @@ import notFound from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { globalLimiter } from "./middleware/rateLimit.middleware.js";
 import { healthCkeck } from "./controller/health.controller.js";
+import adminRoutes from "./router/admin.routes.js";
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/tasks", taskRoutes);
+app.use("/api/v1/admin", adminRoutes);
 
 app.use(notFound);
 
