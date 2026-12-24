@@ -1,6 +1,7 @@
 import express from "express";
 import { env } from "./config/env.js";
 import pinoHttp from "pino-http";
+import docsRoutes from "./router/docs.routes.js";
 import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -39,6 +40,7 @@ app.use(
     },
   }),
 );
+app.use("/api-docs", docsRoutes);
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 app.get("/health", healthCkeck);
