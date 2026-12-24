@@ -1,4 +1,5 @@
-import rateLimit from "express-rate-limit";
+import { env } from "../config/env.js";
+import { rateLimit } from "express-rate-limit";
 import { ApiError } from "../utility/ApiError.js";
 
 const createLimiter = ({ windowMs, limit, message, ...options }) =>
@@ -7,6 +8,7 @@ const createLimiter = ({ windowMs, limit, message, ...options }) =>
     limit,
     standardHeaders: "draft-7",
     legacyHeaders: false,
+    skip: () => env.NODE_ENV === "test",
     handler: (req, res, next) => next(new ApiError(429, message)),
     ...options,
   });

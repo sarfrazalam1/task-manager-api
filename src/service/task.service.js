@@ -76,7 +76,7 @@ export const updateTaskService = async (userId, id, updates) => {
   const task = await Task.findOneAndUpdate(
     { _id: id, owner: userId, ...NOT_DELETED },
     { $set: updates },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!task) throw new ApiError(404, "Task not found");
   return task;
@@ -86,7 +86,7 @@ export const deleteTaskService = async (userId, id) => {
   const task = await Task.findOneAndUpdate(
     { _id: id, owner: userId, ...NOT_DELETED },
     { $set: { isDeleted: true, deletedAt: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!task) throw new ApiError(404, "Task not found");
   return task;
@@ -96,7 +96,7 @@ export const restoreTaskService = async (userId, id) => {
   const task = await Task.findOneAndUpdate(
     { _id: id, owner: userId, isDeleted: true },
     { $set: { isDeleted: false, deletedAt: null } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!task) throw new ApiError(404, "Deleted task not found");
   return task;
