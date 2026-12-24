@@ -4,6 +4,9 @@ import { loginSchema, registerSchema } from "../validator/auth.validator.js";
 import {
   getMe,
   loginUser,
+  logoutAll,
+  logoutUser,
+  refreshSession,
   registerUser,
 } from "../controller/user.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
@@ -22,5 +25,8 @@ router.post(
 );
 router.post("/login", loginLimiter, validate(loginSchema), loginUser);
 router.get("/me", protect, getMe);
+router.post("/refresh", refreshSession);
+router.post("/logout", logoutUser);
+router.post("/logout-all", protect, logoutAll);
 
 export default router;

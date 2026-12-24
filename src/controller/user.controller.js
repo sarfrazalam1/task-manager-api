@@ -1,9 +1,28 @@
 import {
   loginUserService,
+  logoutAllService,
+  logoutService,
+  refreshSessionService,
   registerUserService,
 } from "../service/auth.service.js";
+import { env } from "../config/env.js";
 import { asyncHandler } from "../utility/asyncHandler.js";
 import { ApiResponse } from "../utility/ApiResponse.js";
+
+const REFRESH_COOKIE = "refreshToken";
+
+const baseCookieOptions = {
+  httpOnly: true,
+  secure: env.NODE_ENV === "production",
+  sameSite: env.NODE_ENV === "production" ? "none" : "lax",
+  path: "/api/v1/auth",
+};
+
+const setRefreshCookie = (res, token) =>
+  res.cookie(REFRESH_COOKIE, token, {
+    ...baseCookieOptions,
+    maxAge: env.REFRESH_TOKEN_EXPIRES_DAYS * 24 * 60 * 60 * 1000,
+  });
 
 export const registerUser = asyncHandler(async (req, res) => {
   const user = await registerUserService(req.validated.body);
@@ -14,15 +33,50 @@ export const registerUser = asyncHandler(async (req, res) => {
 });
 
 export const loginUser = asyncHandler(async (req, res) => {
-  const result = await loginUserService(req.validated.body);
+  const { user, accessToken, refreshToken } = await loginUserService(
+    req.validated.body,
+    req.get("user-agent"),
+  );
+
+  setRefreshCookie(res, refreshToken);
 
   return res
     .status(200)
-    .json(new ApiResponse(200, result, "Logged in successfully"));
+    .json(
+      new ApiResponse(200, { user, accessToken }, "Logged in successfully"),
+    );
 });
 
 export const getMe = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, req.user, "Current user fetched"));
+});
+
+export const refreshSession = asyncHandler(async (req, res) => {
+  const { user, accessToken, refreshToken } = await refreshSessionService(
+    req.cookies?.[REFRESH_COOKIE],
+    req.get("user-agent"),
+  );
+  setRefreshCookie(res, refreshToken);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { user, accessToken }, "Token refreshed"));
+});
+
+export const logoutUser = asyncHandler(async (req, res) => {
+  await logoutService(req.cookies?.[REFRESH_COOKIE]);
+  res.clearCookie(REFRESH_COOKIE, baseCookieOptions);
+
+  return res.status(200).json(new ApiResponse(200, null, "Logged out"));
+});
+
+export const logoutAll = asyncHandler(async (req, res) => {
+  await logoutAllService(req.user._id);
+  res.clearCookie(REFRESH_COOKIE, baseCookieOptions);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, null, "Logged out from all devices"));
 });
