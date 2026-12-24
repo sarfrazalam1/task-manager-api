@@ -11,6 +11,7 @@ import authRoutes from "./router/auth.routes.js";
 import notFound from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { globalLimiter } from "./middleware/rateLimit.middleware.js";
+import { healthCkeck } from "./controller/health.controller.js";
 
 const app = express();
 
@@ -32,10 +33,14 @@ app.use(
       if (res.statusCode >= 400) return "warn";
       return "info";
     },
+    autoLogging: {
+      ignore: (req) => req.url === "/health",
+    },
   }),
 );
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
+app.get("/health", healthCkeck);
 app.use(globalLimiter);
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
