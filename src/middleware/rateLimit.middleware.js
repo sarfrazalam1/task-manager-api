@@ -1,0 +1,31 @@
+import rateLimit from "express-rate-limit";
+import { ApiError } from "../utility/ApiError.js";
+
+const createLimiter = ({ windowMs, limit, message, ...options }) =>
+  rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    handler: (req, res, next) => next(new ApiError(429, message)),
+    ...options,
+  });
+
+export const globalLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  message: "Too many requests, please try again later",
+});
+
+export const loginLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: "Too many login attempts, please try again in 15 minutes",
+});
+
+export const registerLimiter = createLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  message: "Too many accounts created, please try again later",
+});
