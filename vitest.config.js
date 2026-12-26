@@ -13,8 +13,9 @@ export default defineConfig({
       LOG_LEVEL: "silent",
       JWT_ACCESS_SECRET: "test_secret_test_secret_test_secret_1234",
       JWT_ACCESS_EXPIRES_IN: "1d",
+      MONGOMS_VERSION: "7.0.14", // stable MongoDB used by the tests
     },
 
-    hookTimeout: 120000,
+    hookTimeout: 300000,
   },
 });

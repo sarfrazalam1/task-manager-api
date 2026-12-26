@@ -35,7 +35,7 @@ jobs:
           cache: npm
 
       - name: Cache MongoDB binary
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
           key: mongodb-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
