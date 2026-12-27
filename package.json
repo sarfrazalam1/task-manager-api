@@ -1,7 +1,7 @@
 {
-  "name": "taskmanagerapis",
+  "name": "task-manager-api",
   "version": "1.0.0",
-  "description": "",
+  "description": "A RESTful Task Manager API built with Node.js, Express, and MongoDB",
   "main": "server.js",
   "type": "module",
   "scripts": {
@@ -14,7 +14,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "lint-staged": {
     "*.js": [
@@ -26,9 +26,16 @@
     ]
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
-  "keywords": [],
+  "keywords": [
+    "nodejs",
+    "express",
+    "mongodb",
+    "rest-api",
+    "task-manager",
+    "jwt-authentication"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
