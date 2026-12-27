@@ -3,7 +3,6 @@ import mongoose from "mongoose";
 const DB_CONNECTED = 1;
 const PING_TIMEOUT_MS = 2000;
 
-// True only if the database answers a ping within 2 seconds.
 const pingDatabase = async () => {
   if (mongoose.connection.readyState !== DB_CONNECTED) return false;
 

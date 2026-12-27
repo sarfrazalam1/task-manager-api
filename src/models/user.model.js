@@ -25,6 +25,18 @@ const userSchema = new mongoose.Schema(
       enum: ["user", "admin"],
       default: "user",
     },
+    status: {
+      type: String,
+      enum: ["active", "blocked", "deleted"],
+      default: "active",
+    },
+    statusReason: { type: String, trim: true, maxlength: 200, default: "" },
+    statusChangedAt: { type: Date, default: null },
+    statusChangedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
   },
   { timestamps: true },
 );
@@ -45,5 +57,7 @@ userSchema.set("toJSON", {
 userSchema.methods.matchPassword = function (plainPassword) {
   return bcrypt.compare(plainPassword, this.password);
 };
+
+userSchema.index({ status: 1, createdAt: -1 });
 
 export const User = mongoose.model("User", userSchema);

@@ -356,6 +356,12 @@ export const openApiSpec = {
             description: "Only users with this role",
             schema: { type: "string", enum: ["user", "admin"] },
           },
+          {
+            name: "status",
+            in: "query",
+            description: "Only users with this status",
+            schema: { type: "string", enum: ["active", "blocked", "deleted"] },
+          },
         ],
         responses: {
           200: ok(
@@ -366,6 +372,28 @@ export const openApiSpec = {
           400: refResponse("BadRequest"),
           401: refResponse("Unauthorized"),
           403: refResponse("Forbidden"),
+        },
+      },
+    },
+
+    "/api/v1/admin/users/{id}/status": {
+      patch: {
+        tags: ["Admin"],
+        summary: "Block, unblock, soft-delete or restore a user",
+        description:
+          "Blocking or deleting ends all of the user's sessions. Admin accounts cannot be changed. Nothing is permanently deleted.",
+        security: bearer,
+        parameters: [refParam("UserId")],
+        requestBody: {
+          required: true,
+          content: json(ref("UserStatusInput")),
+        },
+        responses: {
+          200: ok("The updated user", ref("User"), "User status updated"),
+          400: refResponse("BadRequest"),
+          401: refResponse("Unauthorized"),
+          403: refResponse("Forbidden"),
+          404: refResponse("NotFound"),
         },
       },
     },
@@ -412,6 +440,13 @@ export const openApiSpec = {
     },
 
     parameters: {
+      UserId: {
+        name: "id",
+        in: "path",
+        required: true,
+        description: "User id (24 character MongoDB id)",
+        schema: { type: "string", example: "664e1a2b3c4d5e6f7a8b9c0d" },
+      },
       Id: {
         name: "id",
         in: "path",
@@ -529,8 +564,28 @@ export const openApiSpec = {
           name: { type: "string", example: "Ravi" },
           email: { type: "string", example: "ravi@test.com" },
           role: { type: "string", enum: ["user", "admin"], example: "user" },
+          status: {
+            type: "string",
+            enum: ["active", "blocked", "deleted"],
+            example: "active",
+          },
+          statusReason: { type: "string", example: "" },
+          statusChangedAt: {
+            type: "string",
+            format: "date-time",
+            nullable: true,
+          },
           createdAt: { type: "string", format: "date-time" },
           updatedAt: { type: "string", format: "date-time" },
+        },
+      },
+
+      UserStatusInput: {
+        type: "object",
+        required: ["status"],
+        properties: {
+          status: { type: "string", enum: ["active", "blocked", "deleted"] },
+          reason: { type: "string", maxLength: 200, example: "Spam activity" },
         },
       },
 
@@ -626,7 +681,8 @@ export const openApiSpec = {
           },
           dueDate: {
             type: "string",
-            description: "ISO date",
+            nullable: true,
+            description: "ISO date, or null for no due date",
             example: "2027-01-15",
           },
         },
@@ -644,7 +700,8 @@ export const openApiSpec = {
           priority: { type: "string", enum: ["low", "medium", "high"] },
           dueDate: {
             type: "string",
-            description: "ISO date",
+            nullable: true,
+            description: "ISO date, or null to clear the due date",
             example: "2027-01-15",
           },
         },

@@ -20,6 +20,7 @@ const EXPECTED_ENDPOINTS = [
   "delete /api/v1/tasks/{id}",
   "patch /api/v1/tasks/{id}/restore",
   "get /api/v1/admin/users",
+  "patch /api/v1/admin/users/{id}/status",
   "get /api/v1/admin/tasks",
 ];
 

@@ -17,7 +17,7 @@ import notFound from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { globalLimiter } from "./middleware/rateLimit.middleware.js";
 
-import { healthCkeck } from "./controller/health.controller.js";
+import { healthCheck } from "./controller/health.controller.js";
 
 const app = express();
 
@@ -56,7 +56,7 @@ app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 
 // 4. Health check
-app.get("/health", healthCkeck);
+app.get("/health", healthCheck);
 
 // 5. Global rate limiter
 app.use(globalLimiter);

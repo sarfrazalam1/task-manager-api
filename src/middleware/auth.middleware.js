@@ -13,11 +13,17 @@ export const protect = asyncHandler(async (req, res, next) => {
 
   const token = header.split(" ")[1];
 
-  const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET);
+  const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET, {
+    algorithms: ["HS256"],
+  });
 
   const user = await User.findById(decoded.id);
-  if (!user) throw new ApiError(401, "User no longer exists");
-
+  if (!user || user.status === "deleted") {
+    throw new ApiError(401, "User no longer exists");
+  }
+  if (user.status === "blocked") {
+    throw new ApiError(403, "Your account has been blocked");
+  }
   req.user = user;
   next();
 });

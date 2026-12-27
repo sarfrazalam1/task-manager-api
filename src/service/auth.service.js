@@ -1,13 +1,18 @@
 import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
 import crypto from "node:crypto";
 import { RefreshToken } from "../models/refreshToken.model.js";
 import { env } from "../config/env.js";
 import { User } from "../models/user.model.js";
-
 import { ApiError } from "../utility/ApiError.js";
+
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
+
+const MAX_USER_AGENT_LENGTH = 255;
 
 const generateAccessToken = (user) =>
   jwt.sign({ id: user._id }, env.JWT_ACCESS_SECRET, {
+    algorithm: "HS256",
     expiresIn: env.JWT_ACCESS_EXPIRES_IN,
   });
 
@@ -23,7 +28,7 @@ const createRefreshToken = async (userId, userAgent = "") => {
     expiresAt: new Date(
       Date.now() + env.REFRESH_TOKEN_EXPIRES_DAYS * 24 * 60 * 60 * 1000,
     ),
-    userAgent,
+    userAgent: userAgent.slice(0, MAX_USER_AGENT_LENGTH),
   });
 
   return token;
@@ -42,8 +47,24 @@ export const registerUserService = async ({ name, email, password }) => {
 
 export const loginUserService = async ({ email, password }, userAgent) => {
   const user = await User.findOne({ email }).select("+password");
-  const isValid = user && (await user.matchPassword(password));
-  if (!isValid) throw new ApiError(401, "Invalid email or password");
+
+  // Always run exactly one bcrypt comparison (see DUMMY_HASH above).
+  const passwordMatches = await bcrypt.compare(
+    password,
+    user?.password ?? DUMMY_HASH,
+  );
+
+  if (!user || !passwordMatches) {
+    throw new ApiError(401, "Invalid email or password");
+  }
+
+  // Only after the password is correct, so we never reveal which emails exist.
+  if (user.status === "deleted") {
+    throw new ApiError(401, "Invalid email or password");
+  }
+  if (user.status === "blocked") {
+    throw new ApiError(403, "Your account has been blocked");
+  }
 
   const accessToken = generateAccessToken(user);
   const refreshToken = await createRefreshToken(user._id, userAgent);
@@ -75,7 +96,9 @@ export const refreshSessionService = async (token, userAgent) => {
   }
 
   const user = await User.findById(stored.user);
-  if (!user) throw new ApiError(401, "User no longer exists");
+  if (!user || user.status !== "active") {
+    throw new ApiError(401, "Session is no longer valid");
+  }
 
   const accessToken = generateAccessToken(user);
   const refreshToken = await createRefreshToken(user._id, userAgent);
