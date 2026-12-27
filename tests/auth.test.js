@@ -1,3 +1,4 @@
+import jwt from "jsonwebtoken";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
@@ -111,6 +112,17 @@ describe("GET /api/v1/auth/me", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data._id).toBe(user._id);
+  });
+
+  it("rejects a token signed with a different algorithm", async () => {
+    const { user } = await registerAndLogin();
+    const forged = jwt.sign({ id: user._id }, process.env.JWT_ACCESS_SECRET, {
+      algorithm: "HS512",
+    });
+
+    const res = await request(app).get("/api/v1/auth/me").set(authed(forged));
+
+    expect(res.status).toBe(401);
   });
 
   it("returns 401 without a token", async () => {
