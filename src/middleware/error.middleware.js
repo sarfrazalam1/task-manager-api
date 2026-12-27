@@ -1,7 +1,11 @@
 import { ApiError } from "../utility/ApiError.js";
 import { env } from "../config/env.js";
+import { logger } from "../config/logger.js";
 
-const errorHandler = (err, req, res, _next) => {
+const errorHandler = (err, req, res, next) => {
+  // If the response already started, let Express close the connection.
+  if (res.headersSent) return next(err);
+
   let error = err;
 
   if (err.name === "CastError") {
@@ -13,7 +17,7 @@ const errorHandler = (err, req, res, _next) => {
     }));
     error = new ApiError(400, "Validation failed", errors);
   } else if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
+    const field = Object.keys(err.keyValue ?? {})[0] ?? "value";
     error = new ApiError(409, `${field} already exists`);
   } else if (
     err.name === "JsonWebTokenError" ||
@@ -22,10 +26,15 @@ const errorHandler = (err, req, res, _next) => {
     error = new ApiError(401, "Invalid or expired token");
   } else if (err.type === "entity.parse.failed") {
     error = new ApiError(400, "Invalid JSON in request body");
+  } else if (err.type === "entity.too.large") {
+    error = new ApiError(413, "Request body is too large");
+  } else if (err.status >= 400 && err.status < 500 && err.expose) {
+    // Other client errors raised by Express/body-parser (e.g. bad charset).
+    error = new ApiError(err.status, err.message);
   }
 
   if (!error.isOperational) {
-    req.log.error({ err }, "Unexpected error");
+    (req.log ?? logger).error({ err }, "Unexpected error");
     error = new ApiError(500, "Internal server error");
   }
 
