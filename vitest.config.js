@@ -1,8 +1,10 @@
 import { defineConfig } from "vitest/config";
+import { MONGO_VERSION } from "./tests/mongo-version.js";
 
 export default defineConfig({
   test: {
     environment: "node",
+    globalSetup: ["./tests/globalSetup.js"],
     setupFiles: ["./tests/setup.js"],
 
     env: {
@@ -13,9 +15,10 @@ export default defineConfig({
       LOG_LEVEL: "silent",
       JWT_ACCESS_SECRET: "test_secret_test_secret_test_secret_1234",
       JWT_ACCESS_EXPIRES_IN: "1d",
-      MONGOMS_VERSION: "7.0.14", // stable MongoDB used by the tests
+      MONGOMS_VERSION: MONGO_VERSION,
     },
 
-    hookTimeout: 300000,
+    testTimeout: 20000, // slow laptops and CI machines
+    hookTimeout: 300000, // starting the in-memory database
   },
 });
