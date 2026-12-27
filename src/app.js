@@ -48,23 +48,23 @@ app.use(
   }),
 );
 
-// 2. Security middleware
+// 2. API documentation
+app.use("/api-docs", docsRoutes);
+
+// 3. Security middleware
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 
-// 3. Health check
+// 4. Health check
 app.get("/health", healthCkeck);
 
-// 4. Global rate limiter
+// 5. Global rate limiter
 app.use(globalLimiter);
 
-// 5. Request body and cookie parsing
+// 6. Request body and cookie parsing
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(cookieParser());
-
-// 6. API documentation
-app.use("/api-docs", docsRoutes);
 
 // 7. Root endpoint
 app.get("/", (req, res) => {

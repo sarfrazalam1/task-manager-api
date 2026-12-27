@@ -1,6 +1,11 @@
 import { z } from "zod";
+
 const SORT_FIELDS = ["createdAt", "dueDate", "title", "status"];
 const SORT_OPTIONS = SORT_FIELDS.flatMap((field) => [field, `-${field}`]);
+
+const dueDateSchema = z.union([z.null(), z.coerce.date()], {
+  error: "dueDate must be a valid date or null",
+});
 
 export const createTaskSchema = z.object({
   title: z
@@ -18,7 +23,7 @@ export const createTaskSchema = z.object({
   status: z.enum(["todo", "in-progress", "done"]).optional(),
   priority: z.enum(["low", "medium", "high"]).optional(),
 
-  dueDate: z.coerce.date().optional(),
+  dueDate: dueDateSchema.optional(),
 });
 
 export const updateTaskSchema = createTaskSchema
@@ -34,7 +39,7 @@ export const getTasksQuerySchema = z.object({
   status: z.enum(["todo", "in-progress", "done"]).optional(),
   priority: z.enum(["low", "medium", "high"]).optional(),
 
-  search: z.string().trim().optional(),
+  search: z.string().trim().max(100, "Search is too long").optional(),
   due: z.enum(["overdue", "soon"]).optional(),
 
   sort: z.enum(SORT_OPTIONS).default("-createdAt"),
