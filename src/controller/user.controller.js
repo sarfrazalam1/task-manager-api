@@ -8,7 +8,9 @@ import {
   updateProfileService,
 } from "../service/auth.service.js";
 import {
+  forgotPasswordService,
   requestVerificationService,
+  resetPasswordService,
   verifyEmailService,
 } from "../service/verification.service.js";
 import { env } from "../config/env.js";
@@ -102,6 +104,34 @@ export const verifyEmail = asyncHandler(async (req, res) => {
         200,
         { emailVerified: true },
         "Email verified successfully",
+      ),
+    );
+});
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  await forgotPasswordService(req.validated.body);
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        null,
+        "If that email has an account, a reset link has been sent",
+      ),
+    );
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  await resetPasswordService(req.validated.body);
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        null,
+        "Password reset successfully. Please log in again",
       ),
     );
 });

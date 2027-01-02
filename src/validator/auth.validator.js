@@ -25,6 +25,15 @@ export const verifyEmailSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/, "Invalid token"),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: registerSchema.shape.email,
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/, "Invalid token"),
+  newPassword: registerSchema.shape.password,
+});
+
 export const updateProfileSchema = z.object({
   name: registerSchema.shape.name,
 });

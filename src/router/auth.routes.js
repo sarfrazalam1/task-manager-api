@@ -6,6 +6,8 @@ import {
   registerSchema,
   updateProfileSchema,
   verifyEmailSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from "../validator/auth.validator.js";
 import {
   changePassword,
@@ -18,6 +20,8 @@ import {
   sendVerification,
   updateMe,
   verifyEmail,
+  forgotPassword,
+  resetPassword,
 } from "../controller/user.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
 import {
@@ -47,6 +51,13 @@ router.patch(
 );
 router.post("/send-verification", protect, emailLimiter, sendVerification);
 router.post("/verify-email", validate(verifyEmailSchema), verifyEmail);
+router.post(
+  "/forgot-password",
+  emailLimiter,
+  validate(forgotPasswordSchema),
+  forgotPassword,
+);
+router.post("/reset-password", validate(resetPasswordSchema), resetPassword);
 router.post("/refresh", refreshSession);
 router.post("/logout", logoutUser);
 router.post("/logout-all", protect, logoutAll);

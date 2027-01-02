@@ -5,8 +5,10 @@ import { EmailToken } from "../models/emailToken.model.js";
 import { User } from "../models/user.model.js";
 import { ApiError } from "../utility/ApiError.js";
 import { sendMail } from "./mail.service.js";
+import { RefreshToken } from "../models/refreshToken.model.js";
 
 const VERIFY_EMAIL_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_PASSWORD_TTL_MS = 60 * 60 * 1000;
 
 const hashToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
@@ -112,4 +114,55 @@ export const verifyEmailService = async (rawToken) => {
   if (!user) throw new ApiError(400, "This link is invalid or has expired");
 
   return user;
+};
+
+const sendPasswordResetEmail = async (user) => {
+  const token = await createEmailToken(
+    user._id,
+    "reset_password",
+    RESET_PASSWORD_TTL_MS,
+  );
+  const link = `${env.FRONTEND_URL}/reset-password?token=${token}`;
+
+  await sendMail({
+    to: user.email,
+    subject: "Reset your password",
+    text: [
+      `Hi ${user.name},`,
+      "",
+      "Open this link to choose a new password (valid for 1 hour):",
+      link,
+      "",
+      "If you did not ask for this, ignore this email. Your password stays the same.",
+    ].join("\n"),
+    html: `<p>Hi ${escapeHtml(user.name)},</p>
+<p>Open this link to choose a new password (valid for 1 hour):</p>
+<p><a href="${link}">Reset my password</a></p>
+<p>If you did not ask for this, ignore this email. Your password stays the same.</p>`,
+  });
+};
+
+export const forgotPasswordService = async ({ email }) => {
+  const user = await User.findOne({ email, status: "active" });
+  if (!user) return;
+
+  sendPasswordResetEmail(user).catch((err) =>
+    logger.error({ err, userId: user._id }, "Could not send reset email"),
+  );
+};
+
+export const resetPasswordService = async ({ token, newPassword }) => {
+  const record = await consumeEmailToken(token, "reset_password");
+
+  const user = await User.findOne({
+    _id: record.user,
+    status: "active",
+  }).select("+password");
+  if (!user) throw new ApiError(400, "This link is invalid or has expired");
+
+  user.password = newPassword;
+  user.tokenVersion += 1;
+  await user.save();
+
+  await RefreshToken.deleteMany({ user: user._id });
 };

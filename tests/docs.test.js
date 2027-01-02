@@ -26,6 +26,8 @@ const EXPECTED_ENDPOINTS = [
   "patch /api/v1/auth/password",
   "post /api/v1/auth/send-verification",
   "post /api/v1/auth/verify-email",
+  "post /api/v1/auth/forgot-password",
+  "post /api/v1/auth/reset-password",
 ];
 
 describe("API documentation", () => {

@@ -272,6 +272,49 @@ export const openApiSpec = {
       },
     },
 
+    "/api/v1/auth/forgot-password": {
+      post: {
+        tags: ["Auth"],
+        summary: "Email a password reset link",
+        description:
+          "Always answers 200, whether or not the email has an account, so it cannot be used to find out who is registered. The link is valid for 1 hour.",
+        requestBody: {
+          required: true,
+          content: json(ref("ForgotPasswordInput")),
+        },
+        responses: {
+          200: ok(
+            "Accepted",
+            { nullable: true },
+            "If that email has an account, a reset link has been sent",
+          ),
+          400: refResponse("BadRequest"),
+          429: refResponse("TooManyRequests"),
+        },
+      },
+    },
+
+    "/api/v1/auth/reset-password": {
+      post: {
+        tags: ["Auth"],
+        summary: "Set a new password with the token from the email",
+        description:
+          "Ends every session on every device. The user must log in again.",
+        requestBody: {
+          required: true,
+          content: json(ref("ResetPasswordInput")),
+        },
+        responses: {
+          200: ok(
+            "Password reset",
+            { nullable: true },
+            "Password reset successfully. Please log in again",
+          ),
+          400: refResponse("BadRequest"),
+        },
+      },
+    },
+
     "/api/v1/auth/password": {
       patch: {
         tags: ["Auth"],
@@ -699,6 +742,33 @@ export const openApiSpec = {
             minLength: 2,
             maxLength: 50,
             example: "Ravi Kumar",
+          },
+        },
+      },
+
+      ForgotPasswordInput: {
+        type: "object",
+        required: ["email"],
+        properties: {
+          email: { type: "string", format: "email", example: "ravi@test.com" },
+        },
+      },
+
+      ResetPasswordInput: {
+        type: "object",
+        required: ["token", "newPassword"],
+        properties: {
+          token: {
+            type: "string",
+            pattern: "^[a-f0-9]{64}$",
+            description: "The 64-character token from the email link",
+          },
+          newPassword: {
+            type: "string",
+            minLength: 8,
+            maxLength: 72,
+            format: "password",
+            example: "brand-new-pass1",
           },
         },
       },
