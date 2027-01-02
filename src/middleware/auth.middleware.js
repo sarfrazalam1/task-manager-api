@@ -24,6 +24,11 @@ export const protect = asyncHandler(async (req, res, next) => {
   if (user.status === "blocked") {
     throw new ApiError(403, "Your account has been blocked");
   }
+
+  if ((decoded.ver ?? 0) !== user.tokenVersion) {
+    throw new ApiError(401, "Session expired. Please log in again");
+  }
+
   req.user = user;
   next();
 });

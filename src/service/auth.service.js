@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import crypto from "node:crypto";
+
 import { RefreshToken } from "../models/refreshToken.model.js";
 import { env } from "../config/env.js";
 import { User } from "../models/user.model.js";
@@ -11,7 +12,7 @@ const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 const MAX_USER_AGENT_LENGTH = 255;
 
 const generateAccessToken = (user) =>
-  jwt.sign({ id: user._id }, env.JWT_ACCESS_SECRET, {
+  jwt.sign({ id: user._id, ver: user.tokenVersion }, env.JWT_ACCESS_SECRET, {
     algorithm: "HS256",
     expiresIn: env.JWT_ACCESS_EXPIRES_IN,
   });
@@ -48,7 +49,6 @@ export const registerUserService = async ({ name, email, password }) => {
 export const loginUserService = async ({ email, password }, userAgent) => {
   const user = await User.findOne({ email }).select("+password");
 
-  // Always run exactly one bcrypt comparison (see DUMMY_HASH above).
   const passwordMatches = await bcrypt.compare(
     password,
     user?.password ?? DUMMY_HASH,
@@ -58,7 +58,6 @@ export const loginUserService = async ({ email, password }, userAgent) => {
     throw new ApiError(401, "Invalid email or password");
   }
 
-  // Only after the password is correct, so we never reveal which emails exist.
   if (user.status === "deleted") {
     throw new ApiError(401, "Invalid email or password");
   }
@@ -113,4 +112,41 @@ export const logoutService = async (token) => {
 
 export const logoutAllService = async (userId) => {
   await RefreshToken.deleteMany({ user: userId });
+};
+
+export const updateProfileService = async (userId, { name }) => {
+  const user = await User.findOneAndUpdate(
+    { _id: userId },
+    { $set: { name } },
+    { returnDocument: "after", runValidators: true },
+  );
+  if (!user) throw new ApiError(404, "User not found");
+  return user;
+};
+
+export const changePasswordService = async (
+  userId,
+  { currentPassword, newPassword },
+  userAgent,
+) => {
+  const user = await User.findById(userId).select("+password");
+  if (!user) throw new ApiError(401, "User no longer exists");
+
+  const currentIsCorrect = await bcrypt.compare(currentPassword, user.password);
+  if (!currentIsCorrect) {
+    throw new ApiError(400, "Current password is incorrect", [
+      { field: "currentPassword", message: "Current password is incorrect" },
+    ]);
+  }
+
+  user.password = newPassword;
+  user.tokenVersion += 1;
+  await user.save();
+
+  await RefreshToken.deleteMany({ user: user._id });
+
+  const accessToken = generateAccessToken(user);
+  const refreshToken = await createRefreshToken(user._id, userAgent);
+
+  return { accessToken, refreshToken };
 };

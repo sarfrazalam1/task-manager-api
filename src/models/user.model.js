@@ -37,9 +37,12 @@ const userSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true },
 );
+
+userSchema.index({ status: 1, createdAt: -1 });
 
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
@@ -49,6 +52,7 @@ userSchema.pre("save", async function () {
 userSchema.set("toJSON", {
   transform: (doc, ret) => {
     delete ret.password;
+    delete ret.tokenVersion;
     delete ret.__v;
     return ret;
   },
@@ -57,7 +61,5 @@ userSchema.set("toJSON", {
 userSchema.methods.matchPassword = function (plainPassword) {
   return bcrypt.compare(plainPassword, this.password);
 };
-
-userSchema.index({ status: 1, createdAt: -1 });
 
 export const User = mongoose.model("User", userSchema);

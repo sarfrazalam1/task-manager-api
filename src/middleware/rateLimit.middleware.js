@@ -31,3 +31,10 @@ export const registerLimiter = createLimiter({
   limit: 10,
   message: "Too many accounts created, please try again later",
 });
+
+export const changePasswordLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  message: "Too many password attempts, please try again in 15 minutes",
+});

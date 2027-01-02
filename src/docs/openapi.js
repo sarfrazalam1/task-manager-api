@@ -206,6 +206,66 @@ export const openApiSpec = {
           401: refResponse("Unauthorized"),
         },
       },
+      patch: {
+        tags: ["Auth"],
+        summary: "Update your profile",
+        description:
+          "Only the name can be changed. Other fields are ignored. Changing the email comes later, with email verification.",
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: json(ref("UpdateProfileInput")),
+        },
+        responses: {
+          200: ok(
+            "The updated user",
+            ref("User"),
+            "Profile updated successfully",
+          ),
+          400: refResponse("BadRequest"),
+          401: refResponse("Unauthorized"),
+        },
+      },
+    },
+
+    "/api/v1/auth/password": {
+      patch: {
+        tags: ["Auth"],
+        summary: "Change your password",
+        description:
+          "Ends every session on every device and every older access token, then starts a new session for this device: you get a new access token and a new refresh cookie.",
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: json(ref("ChangePasswordInput")),
+        },
+        responses: {
+          200: ok(
+            "Password changed",
+            {
+              type: "object",
+              properties: {
+                accessToken: {
+                  type: "string",
+                  example: "eyJhbGciOiJIUzI1NiIs...",
+                },
+              },
+            },
+            "Password changed successfully",
+            {
+              headers: {
+                "Set-Cookie": {
+                  description: "new refreshToken cookie (httpOnly)",
+                  schema: { type: "string" },
+                },
+              },
+            },
+          ),
+          400: refResponse("BadRequest"),
+          401: refResponse("Unauthorized"),
+          429: refResponse("TooManyRequests"),
+        },
+      },
     },
 
     // ----------------------------- Tasks -----------------------------
@@ -577,6 +637,39 @@ export const openApiSpec = {
           },
           createdAt: { type: "string", format: "date-time" },
           updatedAt: { type: "string", format: "date-time" },
+        },
+      },
+
+      UpdateProfileInput: {
+        type: "object",
+        required: ["name"],
+        properties: {
+          name: {
+            type: "string",
+            minLength: 2,
+            maxLength: 50,
+            example: "Ravi Kumar",
+          },
+        },
+      },
+
+      ChangePasswordInput: {
+        type: "object",
+        required: ["currentPassword", "newPassword"],
+        properties: {
+          currentPassword: {
+            type: "string",
+            format: "password",
+            example: "secret1234",
+          },
+          newPassword: {
+            type: "string",
+            minLength: 8,
+            maxLength: 72,
+            format: "password",
+            description: "Must be different from the current password",
+            example: "brand-new-pass1",
+          },
         },
       },
 

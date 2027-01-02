@@ -1,9 +1,11 @@
 import {
+  changePasswordService,
   loginUserService,
   logoutAllService,
   logoutService,
   refreshSessionService,
   registerUserService,
+  updateProfileService,
 } from "../service/auth.service.js";
 import { env } from "../config/env.js";
 import { asyncHandler } from "../utility/asyncHandler.js";
@@ -51,6 +53,30 @@ export const getMe = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, req.user, "Current user fetched"));
+});
+
+export const updateMe = asyncHandler(async (req, res) => {
+  const user = await updateProfileService(req.user._id, req.validated.body);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, user, "Profile updated successfully"));
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const { accessToken, refreshToken } = await changePasswordService(
+    req.user._id,
+    req.validated.body,
+    req.get("user-agent"),
+  );
+
+  setRefreshCookie(res, refreshToken);
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(200, { accessToken }, "Password changed successfully"),
+    );
 });
 
 export const refreshSession = asyncHandler(async (req, res) => {
