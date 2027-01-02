@@ -6,6 +6,8 @@ import {
   refreshSessionService,
   registerUserService,
   updateProfileService,
+  listSessionsService,
+  revokeSessionService,
 } from "../service/auth.service.js";
 import {
   forgotPasswordService,
@@ -162,4 +164,27 @@ export const logoutAll = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, null, "Logged out from all devices"));
+});
+
+export const getSessions = asyncHandler(async (req, res) => {
+  const sessions = await listSessionsService(
+    req.user._id,
+    req.cookies?.[REFRESH_COOKIE],
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, sessions, "Sessions fetched successfully"));
+});
+
+export const revokeSession = asyncHandler(async (req, res) => {
+  const { wasCurrent } = await revokeSessionService(
+    req.user._id,
+    req.validated.params.id,
+    req.cookies?.[REFRESH_COOKIE],
+  );
+
+  if (wasCurrent) res.clearCookie(REFRESH_COOKIE, baseCookieOptions);
+
+  return res.status(200).json(new ApiResponse(200, null, "Session ended"));
 });

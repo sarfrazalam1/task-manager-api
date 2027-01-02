@@ -184,6 +184,48 @@ export const openApiSpec = {
       },
     },
 
+    "/api/v1/auth/sessions": {
+      get: {
+        tags: ["Auth"],
+        summary: "List the devices you are logged in on",
+        description:
+          "One entry per device. `current` is true for the device making this request (needs the refresh cookie to be sent).",
+        security: bearer,
+        responses: {
+          200: ok(
+            "Active sessions",
+            { type: "array", items: ref("Session") },
+            "Sessions fetched successfully",
+          ),
+          401: refResponse("Unauthorized"),
+        },
+      },
+    },
+
+    "/api/v1/auth/sessions/{id}": {
+      delete: {
+        tags: ["Auth"],
+        summary: "Log out one device",
+        description:
+          "Ends that device's session. Its access token can still work for up to 15 minutes, until it expires.",
+        security: bearer,
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", pattern: "^[a-f0-9]{32}$" },
+          },
+        ],
+        responses: {
+          200: ok("Session ended", noData, "Session ended"),
+          400: refResponse("BadRequest"),
+          401: refResponse("Unauthorized"),
+          404: refResponse("NotFound"),
+        },
+      },
+    },
+
     "/api/v1/auth/logout-all": {
       post: {
         tags: ["Auth"],
@@ -743,6 +785,20 @@ export const openApiSpec = {
             maxLength: 50,
             example: "Ravi Kumar",
           },
+        },
+      },
+
+      Session: {
+        type: "object",
+        properties: {
+          id: { type: "string", example: "9f2c4e1ab7d34c0f8a1e5b6c7d8e9f01" },
+          device: {
+            type: "string",
+            example: "Mozilla/5.0 (Windows NT 10.0) Chrome/126",
+          },
+          lastActiveAt: { type: "string", format: "date-time" },
+          expiresAt: { type: "string", format: "date-time" },
+          current: { type: "boolean", example: true },
         },
       },
 

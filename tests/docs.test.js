@@ -28,6 +28,8 @@ const EXPECTED_ENDPOINTS = [
   "post /api/v1/auth/verify-email",
   "post /api/v1/auth/forgot-password",
   "post /api/v1/auth/reset-password",
+  "get /api/v1/auth/sessions",
+  "delete /api/v1/auth/sessions/{id}",
 ];
 
 describe("API documentation", () => {

@@ -20,12 +20,17 @@ const generateAccessToken = (user) =>
 const hashToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
-const createRefreshToken = async (userId, userAgent = "") => {
+const createRefreshToken = async (
+  userId,
+  userAgent = "",
+  family = crypto.randomBytes(16).toString("hex"), // new device = new family
+) => {
   const token = crypto.randomBytes(48).toString("hex");
 
   await RefreshToken.create({
     user: userId,
     tokenHash: hashToken(token),
+    family,
     expiresAt: new Date(
       Date.now() + env.REFRESH_TOKEN_EXPIRES_DAYS * 24 * 60 * 60 * 1000,
     ),
@@ -105,7 +110,11 @@ export const refreshSessionService = async (token, userAgent) => {
   }
 
   const accessToken = generateAccessToken(user);
-  const refreshToken = await createRefreshToken(user._id, userAgent);
+  const refreshToken = await createRefreshToken(
+    user._id,
+    userAgent,
+    stored.family,
+  );
 
   return { user, accessToken, refreshToken };
 };
@@ -154,4 +163,44 @@ export const changePasswordService = async (
   const refreshToken = await createRefreshToken(user._id, userAgent);
 
   return { accessToken, refreshToken };
+};
+
+export const listSessionsService = async (userId, currentToken) => {
+  const rows = await RefreshToken.find({
+    user: userId,
+    family: { $exists: true },
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const currentHash = currentToken ? hashToken(currentToken) : null;
+
+  return rows.map((row) => ({
+    id: row.family,
+    device: row.userAgent || "Unknown device",
+    lastActiveAt: row.createdAt,
+    expiresAt: row.expiresAt,
+    current: row.tokenHash === currentHash,
+  }));
+};
+
+export const revokeSessionService = async (userId, family, currentToken) => {
+  const current = currentToken
+    ? await RefreshToken.findOne({
+        user: userId,
+        tokenHash: hashToken(currentToken),
+      })
+        .select("family")
+        .lean()
+    : null;
+
+  const { deletedCount } = await RefreshToken.deleteMany({
+    user: userId,
+    family,
+  });
+  if (!deletedCount) throw new ApiError(404, "Session not found");
+
+  return { wasCurrent: current?.family === family };
 };

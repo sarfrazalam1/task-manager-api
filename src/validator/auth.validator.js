@@ -47,3 +47,7 @@ export const changePasswordSchema = z
     message: "New password must be different from the current one",
     path: ["newPassword"],
   });
+
+export const sessionIdParamsSchema = z.object({
+  id: z.string().regex(/^[a-f0-9]{32}$/, "Invalid session id"),
+});

@@ -12,6 +12,7 @@ const refreshTokenSchema = new mongoose.Schema(
     expiresAt: { type: Date, required: true },
     revokedAt: { type: Date, default: null },
     userAgent: { type: String, default: "" },
+    family: { type: String, index: true },
   },
   { timestamps: true },
 );
