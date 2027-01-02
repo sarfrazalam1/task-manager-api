@@ -7,6 +7,10 @@ import {
   registerUserService,
   updateProfileService,
 } from "../service/auth.service.js";
+import {
+  requestVerificationService,
+  verifyEmailService,
+} from "../service/verification.service.js";
 import { env } from "../config/env.js";
 import { asyncHandler } from "../utility/asyncHandler.js";
 import { ApiResponse } from "../utility/ApiResponse.js";
@@ -70,12 +74,35 @@ export const changePassword = asyncHandler(async (req, res) => {
     req.get("user-agent"),
   );
 
+  // The old refresh cookie is replaced by the one for this device's new session.
   setRefreshCookie(res, refreshToken);
 
   return res
     .status(200)
     .json(
       new ApiResponse(200, { accessToken }, "Password changed successfully"),
+    );
+});
+
+export const sendVerification = asyncHandler(async (req, res) => {
+  await requestVerificationService(req.user);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, null, "Verification email sent"));
+});
+
+export const verifyEmail = asyncHandler(async (req, res) => {
+  await verifyEmailService(req.validated.body.token);
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        { emailVerified: true },
+        "Email verified successfully",
+      ),
     );
 });
 

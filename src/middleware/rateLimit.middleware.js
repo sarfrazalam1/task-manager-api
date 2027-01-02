@@ -38,3 +38,9 @@ export const changePasswordLimiter = createLimiter({
   skipSuccessfulRequests: true,
   message: "Too many password attempts, please try again in 15 minutes",
 });
+
+export const emailLimiter = createLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  message: "Too many emails requested, please try again in an hour",
+});

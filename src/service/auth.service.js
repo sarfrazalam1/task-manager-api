@@ -1,11 +1,11 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import crypto from "node:crypto";
-
 import { RefreshToken } from "../models/refreshToken.model.js";
 import { env } from "../config/env.js";
 import { User } from "../models/user.model.js";
 import { ApiError } from "../utility/ApiError.js";
+import { sendVerificationEmailSafely } from "./verification.service.js";
 
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 
@@ -36,14 +36,19 @@ const createRefreshToken = async (userId, userAgent = "") => {
 };
 
 export const registerUserService = async ({ name, email, password }) => {
+  let user;
   try {
-    return await User.create({ name, email, password });
+    user = await User.create({ name, email, password });
   } catch (error) {
     if (error.code === 11000) {
       throw new ApiError(409, "Email already registered");
     }
     throw error;
   }
+
+  await sendVerificationEmailSafely(user);
+
+  return user;
 };
 
 export const loginUserService = async ({ email, password }, userAgent) => {

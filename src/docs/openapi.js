@@ -228,6 +228,50 @@ export const openApiSpec = {
       },
     },
 
+    "/api/v1/auth/send-verification": {
+      post: {
+        tags: ["Auth"],
+        summary: "Send (or resend) the email verification link",
+        description:
+          "Emails a new link valid for 24 hours. Any older link stops working.",
+        security: bearer,
+        responses: {
+          200: ok("Email sent", { nullable: true }, "Verification email sent"),
+          400: refResponse("BadRequest"),
+          401: refResponse("Unauthorized"),
+          429: refResponse("TooManyRequests"),
+          503: {
+            description: "The email could not be sent right now",
+            content: json(ref("ApiError")),
+          },
+        },
+      },
+    },
+
+    "/api/v1/auth/verify-email": {
+      post: {
+        tags: ["Auth"],
+        summary: "Verify your email with the token from the link",
+        description:
+          "POST (not GET) because email scanners open links automatically and would use up the token.",
+        requestBody: {
+          required: true,
+          content: json(ref("VerifyEmailInput")),
+        },
+        responses: {
+          200: ok(
+            "Email verified",
+            {
+              type: "object",
+              properties: { emailVerified: { type: "boolean", example: true } },
+            },
+            "Email verified successfully",
+          ),
+          400: refResponse("BadRequest"),
+        },
+      },
+    },
+
     "/api/v1/auth/password": {
       patch: {
         tags: ["Auth"],
@@ -624,6 +668,12 @@ export const openApiSpec = {
           name: { type: "string", example: "Ravi" },
           email: { type: "string", example: "ravi@test.com" },
           role: { type: "string", enum: ["user", "admin"], example: "user" },
+          emailVerified: { type: "boolean", example: false },
+          emailVerifiedAt: {
+            type: "string",
+            format: "date-time",
+            nullable: true,
+          },
           status: {
             type: "string",
             enum: ["active", "blocked", "deleted"],
@@ -649,6 +699,18 @@ export const openApiSpec = {
             minLength: 2,
             maxLength: 50,
             example: "Ravi Kumar",
+          },
+        },
+      },
+
+      VerifyEmailInput: {
+        type: "object",
+        required: ["token"],
+        properties: {
+          token: {
+            type: "string",
+            pattern: "^[a-f0-9]{64}$",
+            description: "The 64-character token from the email link",
           },
         },
       },

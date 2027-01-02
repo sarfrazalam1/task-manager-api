@@ -5,6 +5,7 @@ import {
   loginSchema,
   registerSchema,
   updateProfileSchema,
+  verifyEmailSchema,
 } from "../validator/auth.validator.js";
 import {
   changePassword,
@@ -14,11 +15,14 @@ import {
   logoutUser,
   refreshSession,
   registerUser,
+  sendVerification,
   updateMe,
+  verifyEmail,
 } from "../controller/user.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
 import {
   changePasswordLimiter,
+  emailLimiter,
   loginLimiter,
   registerLimiter,
 } from "../middleware/rateLimit.middleware.js";
@@ -41,6 +45,8 @@ router.patch(
   validate(changePasswordSchema),
   changePassword,
 );
+router.post("/send-verification", protect, emailLimiter, sendVerification);
+router.post("/verify-email", validate(verifyEmailSchema), verifyEmail);
 router.post("/refresh", refreshSession);
 router.post("/logout", logoutUser);
 router.post("/logout-all", protect, logoutAll);

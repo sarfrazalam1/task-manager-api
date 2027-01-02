@@ -26,13 +26,7 @@ const envSchema = z
     JWT_ACCESS_SECRET: z
       .string()
       .min(32, "JWT_ACCESS_SECRET must be at least 32 characters"),
-    JWT_ACCESS_EXPIRES_IN: z
-      .string()
-      // .regex(
-      //   /^\d+(s|m|h|d)$/,
-      //   "JWT_ACCESS_EXPIRES_IN must look like 15m, 1h, or 7d",
-      // )
-      .default("15m"),
+    JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
     REFRESH_TOKEN_EXPIRES_DAYS: z.coerce
       .number()
       .int()
@@ -41,16 +35,22 @@ const envSchema = z
       .default(7),
 
     CORS_ORIGIN: z.string().min(1).default("http://localhost:3000"),
+
+    FRONTEND_URL: z.url().default("http://localhost:3000"),
+
+    MAIL_FROM: z.string().min(1).default("Task Manager <no-reply@localhost>"),
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
   })
-  .superRefine((data, ctx) => {
-    if (data.NODE_ENV === "production") {
-      if (!process.env.CORS_ORIGIN?.trim()) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["CORS_ORIGIN"],
-          message: "CORS_ORIGIN must be explicitly set in production",
-        });
-      }
+  .superRefine((value, ctx) => {
+    if (value.NODE_ENV === "production" && !value.SMTP_HOST) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SMTP_HOST"],
+        message: "SMTP_HOST is required in production (emails must be sent)",
+      });
     }
   });
 
@@ -65,4 +65,4 @@ if (!result.success) {
   process.exit(1);
 }
 
-export const env = Object.freeze(result.data);
+export const env = result.data;
